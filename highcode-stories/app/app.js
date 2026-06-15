@@ -177,6 +177,10 @@ async function loadHistory() {
   historyBody.innerHTML = '<p class="muted">Loading history…</p>';
   try {
     const response = await fetch('/api/history');
+    if (response.status === 403) {
+      historyBody.innerHTML = '<p class="muted">Your uploads will show up here once a Jira project is assigned to you.</p>';
+      return;
+    }
     if (!response.ok) {
       historyBody.innerHTML = '<p class="muted">Failed to load history (HTTP ' + response.status + ').</p>';
       return;
@@ -281,5 +285,17 @@ fileInput.addEventListener('change', e => {
   e.target.value = '';
 });
 refreshBtn.addEventListener('click', loadHistory);
+
+window.whoami.then(user => {
+  if (!user) return;
+  const lede = document.getElementById('projectLede');
+  if (user.unmapped) {
+    document.getElementById('unmappedNotice').hidden = false;
+    dropzone.classList.add('is-busy');
+    dropzone.setAttribute('aria-disabled', 'true');
+  } else if (user.jira_key && lede) {
+    lede.innerHTML = 'the <strong>' + escapeHtml(user.jira_key) + '</strong> Jira project';
+  }
+});
 
 loadHistory();
