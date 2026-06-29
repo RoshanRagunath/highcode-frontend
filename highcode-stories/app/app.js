@@ -161,6 +161,20 @@ async function runUpload(file, ext) {
   }
 
   const status = payload.status || 'success';
+
+  // Async backend: n8n responds 202 immediately and processes in the background,
+  // then emails the results. There is no synchronous issue list to show.
+  if (status === 'processing' || response.status === 202) {
+    showStatus(
+      payloadName + ' received — we’re creating your Jira tickets in the background. ' +
+      'You’ll get an email when they’re ready (usually a minute or two), and the upload will appear in your history below.',
+      'success'
+    );
+    hideResults();
+    loadHistory();
+    return;
+  }
+
   const issueCount = (payload.issues || []).length;
   const summaryText =
     status === 'success'
