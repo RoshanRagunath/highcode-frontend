@@ -516,6 +516,17 @@ td .muted {
 .keys-more:hover { color: var(--accent); text-decoration: underline; }
 .keys-more:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
 
+/* Recent-uploads preview table (/app): fixed columns so the Issues cell has
+   room to lay chips out horizontally instead of stacking one per line. */
+.recent-table { table-layout: fixed; }
+.recent-table th:nth-child(1), .recent-table td:nth-child(1) { width: 13%; }  /* When */
+.recent-table th:nth-child(2), .recent-table td:nth-child(2) { width: 24%; word-break: break-word; }  /* File */
+.recent-table th:nth-child(3), .recent-table td:nth-child(3) { width: 12%; }  /* Status */
+.recent-table th:nth-child(4), .recent-table td:nth-child(4) { width: 12%; }  /* Counts */
+.recent-table th:nth-child(5), .recent-table td:nth-child(5) { width: 27%; }  /* Issues */
+.recent-table th:nth-child(6), .recent-table td:nth-child(6) { width: 12%; }  /* Source */
+.recent-table td { vertical-align: middle; }
+
 /* Footer */
 footer {
   position: relative;

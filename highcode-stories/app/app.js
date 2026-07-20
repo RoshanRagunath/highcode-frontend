@@ -269,6 +269,7 @@ function renderHistory(rows) {
   }).slice(0, HISTORY_PREVIEW_ROWS);
 
   const table = document.createElement('table');
+  table.className = 'recent-table';
   table.innerHTML =
     '<thead><tr><th>When</th><th>File</th><th>Status</th><th>Counts</th><th>Issues</th><th>Source</th></tr></thead>';
   const tbody = document.createElement('tbody');

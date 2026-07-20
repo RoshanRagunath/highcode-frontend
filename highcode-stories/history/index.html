@@ -200,15 +200,10 @@
     .count-cell .sep { color: var(--muted); margin: 0 0.15rem; }
     .count-cell .zero { color: var(--muted); }
 
-    /* Issues: capped chips on a single line + overflow marker */
+    /* Issues: up to MAX_KEYS chips (wrapping) + "+N" expand/collapse marker */
     .history-table .keys-list {
       align-items: center;
-      flex-wrap: nowrap;
-      overflow: hidden;
-    }
-    .history-table .keys-list.expanded {
       flex-wrap: wrap;
-      overflow: visible;
       row-gap: 0.35rem;
     }
     .history-table .keys-list a {
