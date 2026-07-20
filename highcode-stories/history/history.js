@@ -36,7 +36,7 @@ function filterRows(rows) {
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const MAX_KEYS = 4;
+const MAX_KEYS = 3;
 
 function renderSummary(rows) {
   let epics = 0, stories = 0;

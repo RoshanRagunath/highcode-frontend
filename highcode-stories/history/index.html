@@ -107,7 +107,7 @@
     }
     .history-table th,
     .history-table td {
-      padding: 0.95rem 1.15rem;
+      padding: 0.62rem 1.15rem;
       vertical-align: middle;
     }
     .history-table thead th {
@@ -151,7 +151,7 @@
       white-space: nowrap;
     }
     .when-time {
-      margin-top: 0.15rem;
+      margin-top: 0.1rem;
       font-size: 0.72rem;
       color: var(--muted);
       font-variant-numeric: tabular-nums;
@@ -166,7 +166,7 @@
     }
     .file-type {
       display: inline-block;
-      margin-top: 0.3rem;
+      margin-top: 0.22rem;
       font-size: 0.56rem;
       font-weight: 600;
       letter-spacing: 0.12em;
@@ -200,13 +200,23 @@
     .count-cell .sep { color: var(--muted); margin: 0 0.15rem; }
     .count-cell .zero { color: var(--muted); }
 
-    /* Issues: capped chips + overflow marker */
-    .history-table .keys-list { align-items: center; }
+    /* Issues: capped chips on a single line + overflow marker */
+    .history-table .keys-list {
+      align-items: center;
+      flex-wrap: nowrap;
+      overflow: hidden;
+    }
+    .history-table .keys-list a {
+      font-size: 0.68rem;
+      padding: 0.14rem 0.45rem;
+      white-space: nowrap;
+    }
     .keys-more {
       font-size: 0.68rem;
       font-weight: 600;
       color: var(--muted-2);
-      padding: 0.16rem 0.45rem;
+      padding: 0.14rem 0.4rem;
+      white-space: nowrap;
     }
     .keys-none { color: var(--muted); }
 
