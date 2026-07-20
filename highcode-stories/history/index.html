@@ -206,6 +206,11 @@
       flex-wrap: nowrap;
       overflow: hidden;
     }
+    .history-table .keys-list.expanded {
+      flex-wrap: wrap;
+      overflow: visible;
+      row-gap: 0.35rem;
+    }
     .history-table .keys-list a {
       font-size: 0.68rem;
       padding: 0.14rem 0.45rem;
@@ -218,6 +223,17 @@
       padding: 0.14rem 0.4rem;
       white-space: nowrap;
     }
+    /* "+N" / "– less" toggle button */
+    button.keys-more {
+      font-family: inherit;
+      background: none;
+      border: none;
+      cursor: pointer;
+      border-radius: 5px;
+      transition: color 0.14s ease;
+    }
+    button.keys-more:hover { color: var(--accent); text-decoration: underline; }
+    button.keys-more:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
     .keys-none { color: var(--muted); }
 
     /* Source link */

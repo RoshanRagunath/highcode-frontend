@@ -133,6 +133,36 @@ function buildPager(total, totalPages, start, count) {
   return wrap;
 }
 
+// Build the inner HTML of an Issues cell, collapsed (first MAX_KEYS + "+N")
+// or expanded (all keys + "– less"). `links` is an array of {key, url}.
+function issuesInner(links, expanded) {
+  if (!links.length) return '<span class="keys-none">–</span>';
+  const shown = expanded ? links : links.slice(0, MAX_KEYS);
+  const chips = shown
+    .map(it => '<a href="' + (it.url || '#') + '" target="_blank" rel="noopener">' + escapeHtml(it.key) + '</a>')
+    .join('');
+  let toggle = '';
+  const extra = links.length - MAX_KEYS;
+  if (!expanded && extra > 0) {
+    toggle = '<button type="button" class="keys-more keys-toggle" data-act="expand" aria-expanded="false" title="Show all ' +
+      links.length + ' issues">+' + extra + '</button>';
+  } else if (expanded && links.length > MAX_KEYS) {
+    toggle = '<button type="button" class="keys-more keys-toggle" data-act="collapse" aria-expanded="true" title="Show fewer">– less</button>';
+  }
+  return '<div class="keys-list' + (expanded ? ' expanded' : '') + '">' + chips + toggle + '</div>';
+}
+
+// One delegated handler for every "+N" / "– less" toggle in the table.
+historyBody.addEventListener('click', (e) => {
+  const btn = e.target.closest('.keys-toggle');
+  if (!btn) return;
+  const cell = btn.closest('.col-issues');
+  if (!cell) return;
+  let links = [];
+  try { links = JSON.parse(cell.dataset.keys || '[]').map(o => ({ key: o.k, url: o.u })); } catch (_) {}
+  cell.innerHTML = issuesInner(links, btn.dataset.act === 'expand');
+});
+
 function buildTable(rows) {
   const table = document.createElement('table');
   table.className = 'history-table';
@@ -157,16 +187,8 @@ function buildTable(rows) {
       })
       .filter(x => x && x.key);
 
-    const shown = issueLinks.slice(0, MAX_KEYS);
-    const extra = issueLinks.length - shown.length;
-    const keysHtml = shown.length
-      ? '<div class="keys-list">' +
-          shown
-            .map(it => '<a href="' + (it.url || '#') + '" target="_blank" rel="noopener">' + escapeHtml(it.key) + '</a>')
-            .join('') +
-          (extra > 0 ? '<span class="keys-more">+' + extra + '</span>' : '') +
-        '</div>'
-      : '<span class="keys-none">–</span>';
+    const keysHtml = issuesInner(issueLinks, false);
+    const keysData = escapeHtml(JSON.stringify(issueLinks.map(it => ({ k: it.key, u: it.url || '#' }))));
 
     const epicCount = row.epic_count || 0;
     const storyCount = row.story_count || 0;
@@ -196,7 +218,7 @@ function buildTable(rows) {
       '<td class="col-file"><div class="file-name">' + escapeHtml(row.filename || '-') + '</div>' + fileType + '</td>' +
       '<td class="col-status">' + statusHtml + '</td>' +
       '<td class="col-counts">' + countsHtml + '</td>' +
-      '<td class="col-issues">' + keysHtml + '</td>' +
+      '<td class="col-issues" data-keys="' + keysData + '">' + keysHtml + '</td>' +
       '<td class="col-source">' + sourceHtml + '</td>';
     tbody.appendChild(tr);
   }
