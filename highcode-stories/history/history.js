@@ -35,6 +35,9 @@ function filterRows(rows) {
   return rows.filter(r => (r.status || '').toLowerCase() === currentFilter);
 }
 
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MAX_KEYS = 4;
+
 function renderSummary(rows) {
   let epics = 0, stories = 0;
   for (const row of rows) {
@@ -47,16 +50,32 @@ function renderSummary(rows) {
   sumLast.textContent = rows.length ? formatDate(rows[0].timestamp) : '–';
 }
 
-function formatDate(iso) {
-  if (!iso) return '-';
+function parseDate(iso) {
+  if (!iso) return null;
   const d = new Date(iso);
-  if (isNaN(d.getTime())) return '-';
-  const dd = String(d.getDate()).padStart(2, '0');
-  const mm = String(d.getMonth() + 1).padStart(2, '0');
-  const yyyy = d.getFullYear();
+  return isNaN(d.getTime()) ? null : d;
+}
+
+// One-line date/time used in the summary "Last run" cell
+function formatDate(iso) {
+  const d = parseDate(iso);
+  if (!d) return '-';
   const hh = String(d.getHours()).padStart(2, '0');
   const min = String(d.getMinutes()).padStart(2, '0');
-  return dd + '/' + mm + '/' + yyyy + ' ' + hh + ':' + min;
+  return d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear() + ' · ' + hh + ':' + min;
+}
+
+// Split date + time for the "When" column
+function formatWhen(iso) {
+  const d = parseDate(iso);
+  if (!d) return { date: '-', time: '' };
+  const dd = String(d.getDate()).padStart(2, '0');
+  const hh = String(d.getHours()).padStart(2, '0');
+  const min = String(d.getMinutes()).padStart(2, '0');
+  return {
+    date: dd + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear(),
+    time: hh + ':' + min,
+  };
 }
 
 function renderHistory(rows) {
@@ -65,12 +84,21 @@ function renderHistory(rows) {
     return;
   }
   const table = document.createElement('table');
+  table.className = 'history-table';
   table.innerHTML =
-    '<thead><tr><th>When</th><th>File</th><th>Status</th><th>Counts</th><th>Issues</th><th>Source</th></tr></thead>';
+    '<thead><tr>' +
+      '<th class="col-when">When</th>' +
+      '<th class="col-file">File</th>' +
+      '<th class="col-status">Status</th>' +
+      '<th class="col-counts">Counts<span class="th-sub">epics / stories</span></th>' +
+      '<th class="col-issues">Issues</th>' +
+      '<th class="col-source">Source</th>' +
+    '</tr></thead>';
   const tbody = document.createElement('tbody');
   for (const row of rows) {
     const tr = document.createElement('tr');
-    const when = formatDate(row.timestamp);
+    const when = formatWhen(row.timestamp);
+
     const issueLinks = (row.issues_detail || row.issue_keys || [])
       .map(it => {
         if (typeof it === 'string') return { key: it, url: 'https://fizor.atlassian.net/browse/' + it };
@@ -78,21 +106,47 @@ function renderHistory(rows) {
       })
       .filter(x => x && x.key);
 
-    const keysHtml = issueLinks
-      .map(it => '<a href="' + (it.url || '#') + '" target="_blank" rel="noopener">' + escapeHtml(it.key) + '</a>')
-      .join(' ');
+    const shown = issueLinks.slice(0, MAX_KEYS);
+    const extra = issueLinks.length - shown.length;
+    const keysHtml = shown.length
+      ? '<div class="keys-list">' +
+          shown
+            .map(it => '<a href="' + (it.url || '#') + '" target="_blank" rel="noopener">' + escapeHtml(it.key) + '</a>')
+            .join('') +
+          (extra > 0 ? '<span class="keys-more">+' + extra + '</span>' : '') +
+        '</div>'
+      : '<span class="keys-none">–</span>';
 
-    const confluenceHtml = row.confluence_page_url
-      ? '<a href="' + escapeHtml(row.confluence_page_url) + '" target="_blank" rel="noopener">Confluence</a>'
-      : '<span class="muted">–</span>';
+    const epicCount = row.epic_count || 0;
+    const storyCount = row.story_count || 0;
+    const countsHtml =
+      '<span class="count-cell">' +
+        '<span class="' + (epicCount ? '' : 'zero') + '">' + epicCount + '</span>' +
+        '<span class="sep">/</span>' +
+        '<span class="' + (storyCount ? '' : 'zero') + '">' + storyCount + '</span>' +
+      '</span>';
+
+    const fileType = row.file_type
+      ? '<div><span class="file-type">' + escapeHtml(row.file_type) + '</span></div>'
+      : '';
+
+    const status = row.status || '';
+    const statusHtml = status
+      ? '<span class="status-pill ' + escapeHtml(status) + '"><span class="dot"></span>' + escapeHtml(status) + '</span>'
+      : '<span class="keys-none">–</span>';
+
+    const sourceHtml = row.confluence_page_url
+      ? '<a class="source-link" href="' + escapeHtml(row.confluence_page_url) + '" target="_blank" rel="noopener">Confluence ↗</a>'
+      : '<span class="source-none">–</span>';
 
     tr.innerHTML =
-      '<td>' + escapeHtml(when) + '</td>' +
-      '<td>' + escapeHtml(row.filename || '-') + ' <span class="muted">(' + escapeHtml(row.file_type || '') + ')</span></td>' +
-      '<td><span class="status-pill ' + escapeHtml(row.status || '') + '">' + escapeHtml(row.status || '') + '</span></td>' +
-      '<td>' + (row.epic_count || 0) + ' / ' + (row.story_count || 0) + '<div class="muted">epics / stories</div></td>' +
-      '<td><div class="keys-list">' + keysHtml + '</div></td>' +
-      '<td>' + confluenceHtml + '</td>';
+      '<td class="col-when"><div class="when-date">' + escapeHtml(when.date) + '</div>' +
+        (when.time ? '<div class="when-time">' + escapeHtml(when.time) + '</div>' : '') + '</td>' +
+      '<td class="col-file"><div class="file-name">' + escapeHtml(row.filename || '-') + '</div>' + fileType + '</td>' +
+      '<td class="col-status">' + statusHtml + '</td>' +
+      '<td class="col-counts">' + countsHtml + '</td>' +
+      '<td class="col-issues">' + keysHtml + '</td>' +
+      '<td class="col-source">' + sourceHtml + '</td>';
     tbody.appendChild(tr);
   }
   table.appendChild(tbody);
