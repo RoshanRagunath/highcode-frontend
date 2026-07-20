@@ -39,7 +39,9 @@ function filterRows(rows) {
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const MAX_KEYS = 3;
+// Issues shown before the "+N" expand/collapse toggle. 1 => every multi-issue
+// row is collapsible (shows one chip collapsed, all when expanded).
+const MAX_KEYS = 1;
 
 function renderSummary(rows) {
   let epics = 0, stories = 0;
