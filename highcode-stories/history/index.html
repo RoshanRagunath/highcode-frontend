@@ -59,11 +59,28 @@
     }
 
     .summary-cell {
+      position: relative;
       background: var(--card);
       border: 1px solid var(--line);
       border-radius: 14px;
       padding: 1.25rem 1.4rem;
       box-shadow: 0 6px 20px rgba(33, 32, 29, 0.04), 0 1px 3px rgba(33, 32, 29, 0.03);
+      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
+      overflow: hidden;
+    }
+    .summary-cell::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background: var(--line);
+    }
+    .summary-cell.is-accent::after { background: var(--accent); }
+    .summary-cell:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px rgba(33, 32, 29, 0.07), 0 1px 3px rgba(33, 32, 29, 0.04);
     }
 
     .summary-key {
@@ -84,8 +101,135 @@
     }
     .summary-val.accent { color: var(--accent); }
 
+    /* ---- Refined history table (scoped) ---- */
+    .history-table {
+      table-layout: fixed;
+    }
+    .history-table th,
+    .history-table td {
+      padding: 0.95rem 1.15rem;
+      vertical-align: middle;
+    }
+    .history-table thead th {
+      font-size: 0.62rem;
+      letter-spacing: 0.16em;
+      border-bottom: 1px solid var(--line-strong);
+    }
+    .history-table thead .th-sub {
+      display: block;
+      margin-top: 0.2rem;
+      font-size: 0.56rem;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      text-transform: none;
+    }
+
+    /* Column widths */
+    .col-when   { width: 15%; }
+    .col-file   { width: 30%; }
+    .col-status { width: 12%; }
+    .col-counts { width: 13%; }
+    .col-issues { width: 20%; }
+    .col-source { width: 10%; }
+
+    /* Zebra + hover row rhythm */
+    .history-table tbody tr {
+      transition: background 0.14s ease;
+    }
+    .history-table tbody tr:nth-child(even) {
+      background: rgba(33, 32, 29, 0.018);
+    }
+    .history-table tbody tr:hover {
+      background: var(--accent-soft);
+    }
+
+    /* When: stacked date / time, tabular figures */
+    .when-date {
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .when-time {
+      margin-top: 0.15rem;
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* File name + type tag */
+    .file-name {
+      font-weight: 500;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .file-type {
+      display: inline-block;
+      margin-top: 0.3rem;
+      font-size: 0.56rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted-2);
+      background: var(--card-2);
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      padding: 0.1rem 0.4rem;
+    }
+
+    /* Status pill with leading dot */
+    .history-table .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .history-table .status-pill .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      flex-shrink: 0;
+    }
+
+    /* Counts */
+    .count-cell {
+      font-variant-numeric: tabular-nums;
+      font-size: 0.95rem;
+    }
+    .count-cell .sep { color: var(--muted); margin: 0 0.15rem; }
+    .count-cell .zero { color: var(--muted); }
+
+    /* Issues: capped chips + overflow marker */
+    .history-table .keys-list { align-items: center; }
+    .keys-more {
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: var(--muted-2);
+      padding: 0.16rem 0.45rem;
+    }
+    .keys-none { color: var(--muted); }
+
+    /* Source link */
+    .source-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--accent);
+      text-decoration: none;
+    }
+    .source-link:hover { text-decoration: underline; }
+    .source-link:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+    .source-none { color: var(--muted); }
+
     @media (max-width: 700px) {
       .summary-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 760px) {
+      .history-table { table-layout: auto; }
+      .history-table th, .history-table td { padding: 0.65rem 0.6rem; }
     }
   </style>
 </head>
@@ -114,11 +258,11 @@
         <div class="summary-key">Uploads</div>
         <div class="summary-val" id="sumUploads">–</div>
       </div>
-      <div class="summary-cell">
+      <div class="summary-cell is-accent">
         <div class="summary-key">Epics</div>
         <div class="summary-val accent" id="sumEpics">–</div>
       </div>
-      <div class="summary-cell">
+      <div class="summary-cell is-accent">
         <div class="summary-key">Stories</div>
         <div class="summary-val accent" id="sumStories">–</div>
       </div>
