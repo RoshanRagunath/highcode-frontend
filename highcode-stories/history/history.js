@@ -8,6 +8,8 @@ const sumLast = document.getElementById('sumLast');
 
 let allRows = [];
 let currentFilter = 'all';
+let currentPage = 1;
+const PAGE_SIZE = 15;
 
 async function loadHistory() {
   historyBody.innerHTML = '<p class="muted">Loading history…</p>';
@@ -24,7 +26,8 @@ async function loadHistory() {
       return tb - ta;
     });
     renderSummary(allRows);
-    renderHistory(filterRows(allRows));
+    currentPage = 1;
+    renderView(false);
   } catch (err) {
     historyBody.innerHTML = '<p class="muted">Failed to load history: ' + (err.message || err) + '</p>';
   }
@@ -78,11 +81,59 @@ function formatWhen(iso) {
   };
 }
 
-function renderHistory(rows) {
+// Render the current filter + page: the table for this page, plus the pager.
+function renderView(scrollUp) {
+  const rows = filterRows(allRows);
+  historyBody.innerHTML = '';
+
   if (rows.length === 0) {
     historyBody.innerHTML = '<p class="muted">No uploads match this filter.</p>';
     return;
   }
+
+  const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  if (currentPage > totalPages) currentPage = totalPages;
+  if (currentPage < 1) currentPage = 1;
+
+  const start = (currentPage - 1) * PAGE_SIZE;
+  const pageRows = rows.slice(start, start + PAGE_SIZE);
+
+  historyBody.appendChild(buildTable(pageRows));
+  if (rows.length > PAGE_SIZE) {
+    historyBody.appendChild(buildPager(rows.length, totalPages, start, pageRows.length));
+  }
+
+  if (scrollUp) {
+    const anchor = document.querySelector('.history-toolbar');
+    if (anchor) {
+      const top = anchor.getBoundingClientRect().top + window.scrollY - 90;
+      window.scrollTo({ top, behavior: 'smooth' });
+    }
+  }
+}
+
+function buildPager(total, totalPages, start, count) {
+  const from = start + 1;
+  const to = start + count;
+  const wrap = document.createElement('div');
+  wrap.className = 'pager';
+  wrap.innerHTML =
+    '<div class="pager-info">Showing ' + from + '–' + to + ' of ' + total + '</div>' +
+    '<div class="pager-controls">' +
+      '<button type="button" class="btn-quiet pager-btn" data-page="prev"' + (currentPage <= 1 ? ' disabled' : '') + '>← Prev</button>' +
+      '<span class="pager-status">Page ' + currentPage + ' of ' + totalPages + '</span>' +
+      '<button type="button" class="btn-quiet pager-btn" data-page="next"' + (currentPage >= totalPages ? ' disabled' : '') + '>Next →</button>' +
+    '</div>';
+  wrap.querySelector('[data-page="prev"]').addEventListener('click', () => {
+    if (currentPage > 1) { currentPage--; renderView(true); }
+  });
+  wrap.querySelector('[data-page="next"]').addEventListener('click', () => {
+    if (currentPage < totalPages) { currentPage++; renderView(true); }
+  });
+  return wrap;
+}
+
+function buildTable(rows) {
   const table = document.createElement('table');
   table.className = 'history-table';
   table.innerHTML =
@@ -150,8 +201,7 @@ function renderHistory(rows) {
     tbody.appendChild(tr);
   }
   table.appendChild(tbody);
-  historyBody.innerHTML = '';
-  historyBody.appendChild(table);
+  return table;
 }
 
 function escapeHtml(str) {
@@ -168,7 +218,8 @@ filterBtns.forEach(btn => {
     filterBtns.forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     currentFilter = btn.dataset.filter;
-    renderHistory(filterRows(allRows));
+    currentPage = 1;
+    renderView(false);
   });
 });
 
