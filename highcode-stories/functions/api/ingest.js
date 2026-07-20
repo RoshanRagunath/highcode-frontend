@@ -11,16 +11,22 @@ export async function onRequestPost(context) {
   const contentType = request.headers.get('content-type') || 'application/octet-stream';
   const body = await request.arrayBuffer();
 
+  const headers = {
+    'x-stories-secret': env.STORIES_SHARED_SECRET,
+    'content-type': contentType,
+    'x-project-key': context.data.user.jira_key,
+    'x-user-email': context.data.user.email
+  };
+  // Demo mode: route the upload to the RN sandbox project instead of the user's project.
+  if ((request.headers.get('x-stories-mode') || '').toLowerCase() === 'demo') {
+    headers['x-stories-mode'] = 'demo';
+  }
+
   let upstream;
   try {
     upstream = await fetch(target, {
       method: 'POST',
-      headers: {
-        'x-stories-secret': env.STORIES_SHARED_SECRET,
-        'content-type': contentType,
-        'x-project-key': context.data.user.jira_key,
-        'x-user-email': context.data.user.email
-      },
+      headers,
       body
     });
   } catch (err) {

@@ -211,6 +211,32 @@ h1 em { color: var(--accent); }
   text-transform: uppercase;
 }
 
+.upload-options {
+  margin-top: 0.9rem;
+  display: flex;
+  justify-content: center;
+}
+
+.demo-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.85rem;
+  color: var(--muted-2);
+  cursor: pointer;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card-2);
+}
+
+.demo-toggle input {
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.demo-toggle strong { color: var(--accent); }
+
 .link-btn {
   background: none;
   border: none;

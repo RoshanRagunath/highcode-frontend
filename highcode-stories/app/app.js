@@ -10,6 +10,7 @@ const resultsEl = document.getElementById('results');
 const resultsBody = document.getElementById('resultsBody');
 const historyBody = document.getElementById('historyBody');
 const refreshBtn = document.getElementById('refreshBtn');
+const demoToggle = document.getElementById('demoToggle');
 
 function getExtension(name) {
   const lower = name.toLowerCase();
@@ -137,15 +138,22 @@ async function runUpload(file, ext) {
     }
   }
 
-  showStatus('Uploading ' + payloadName + ' (' + Math.round(payloadFile.size / 1024) + ' KB)…', 'working');
+  const isDemo = !!(demoToggle && demoToggle.checked);
+  const demoNote = isDemo ? ' (demo → RN sandbox)' : '';
+
+  showStatus('Uploading ' + payloadName + ' (' + Math.round(payloadFile.size / 1024) + ' KB)…' + demoNote, 'working');
 
   const fd = new FormData();
   fd.append('file', payloadFile, payloadName);
+
+  const headers = {};
+  if (isDemo) headers['x-stories-mode'] = 'demo';
 
   let response, payload;
   try {
     response = await fetch('/api/ingest', {
       method: 'POST',
+      headers,
       body: fd
     });
     payload = await response.json();
@@ -166,7 +174,7 @@ async function runUpload(file, ext) {
   // then emails the results. There is no synchronous issue list to show.
   if (status === 'processing' || response.status === 202) {
     showStatus(
-      payloadName + ' received — we’re creating your Jira tickets in the background. ' +
+      payloadName + ' received — we’re creating your Jira tickets' + (isDemo ? ' in the RN sandbox' : '') + ' in the background. ' +
       'You’ll get an email when they’re ready (usually a minute or two), and the upload will appear in your history below.',
       'success'
     );
