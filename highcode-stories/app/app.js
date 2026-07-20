@@ -1,6 +1,8 @@
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const ACCEPTED_EXTENSIONS = ['.pdf', '.docx', '.md', '.markdown'];
 const HISTORY_PREVIEW_ROWS = 5;
+// Issues shown before the "+N" expand/collapse toggle in the preview table.
+const MAX_KEYS = 8;
 
 const dropzone = document.getElementById('dropzone');
 const fileInput = document.getElementById('fileInput');
@@ -226,6 +228,35 @@ function formatDate(iso) {
   return dd + '/' + mm + '/' + yyyy + ' ' + hh + ':' + min;
 }
 
+// Issues cell, collapsed (first MAX_KEYS + "+N") or expanded (all + "– less").
+function issuesInner(links, expanded) {
+  if (!links.length) return '<span class="muted">–</span>';
+  const shown = expanded ? links : links.slice(0, MAX_KEYS);
+  const chips = shown
+    .map(it => '<a href="' + (it.url || '#') + '" target="_blank" rel="noopener">' + escapeHtml(it.key) + '</a>')
+    .join('');
+  let toggle = '';
+  const extra = links.length - MAX_KEYS;
+  if (!expanded && extra > 0) {
+    toggle = '<button type="button" class="keys-more keys-toggle" data-act="expand" aria-expanded="false" title="Show all ' +
+      links.length + ' issues">+' + extra + '</button>';
+  } else if (expanded && links.length > MAX_KEYS) {
+    toggle = '<button type="button" class="keys-more keys-toggle" data-act="collapse" aria-expanded="true" title="Show fewer">– less</button>';
+  }
+  return '<div class="keys-list' + (expanded ? ' expanded' : '') + '">' + chips + toggle + '</div>';
+}
+
+// One delegated handler for every "+N" / "– less" toggle in the preview table.
+historyBody.addEventListener('click', (e) => {
+  const btn = e.target.closest('.keys-toggle');
+  if (!btn) return;
+  const cell = btn.closest('.issues-cell');
+  if (!cell) return;
+  let links = [];
+  try { links = JSON.parse(cell.dataset.keys || '[]').map(o => ({ key: o.k, url: o.u })); } catch (_) {}
+  cell.innerHTML = issuesInner(links, btn.dataset.act === 'expand');
+});
+
 function renderHistory(rows) {
   if (rows.length === 0) {
     historyBody.innerHTML = '<p class="muted">No uploads yet.</p>';
@@ -251,9 +282,8 @@ function renderHistory(rows) {
       })
       .filter(x => x && x.key);
 
-    const keysHtml = issueLinks
-      .map(it => '<a href="' + (it.url || '#') + '" target="_blank" rel="noopener">' + escapeHtml(it.key) + '</a>')
-      .join(' ');
+    const keysHtml = issuesInner(issueLinks, false);
+    const keysData = escapeHtml(JSON.stringify(issueLinks.map(it => ({ k: it.key, u: it.url || '#' }))));
 
     const confluenceHtml = row.confluence_page_url
       ? '<a href="' + escapeHtml(row.confluence_page_url) + '" target="_blank" rel="noopener">Confluence</a>'
@@ -264,7 +294,7 @@ function renderHistory(rows) {
       '<td>' + escapeHtml(row.filename || '-') + ' <span class="muted">(' + escapeHtml(row.file_type || '') + ')</span></td>' +
       '<td><span class="status-pill ' + escapeHtml(row.status || '') + '">' + escapeHtml(row.status || '') + '</span></td>' +
       '<td>' + (row.epic_count || 0) + ' / ' + (row.story_count || 0) + '<div class="muted">epics / stories</div></td>' +
-      '<td><div class="keys-list">' + keysHtml + '</div></td>' +
+      '<td class="issues-cell" data-keys="' + keysData + '">' + keysHtml + '</td>' +
       '<td>' + confluenceHtml + '</td>';
     tbody.appendChild(tr);
   }

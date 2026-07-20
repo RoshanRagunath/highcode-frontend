@@ -498,6 +498,24 @@ td .muted {
 .keys-list a:hover { background: var(--accent-soft); }
 .keys-list a:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
 
+/* "+N" / "– less" expand-collapse toggle for the issues cell */
+.keys-more {
+  align-self: center;
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--muted-2);
+  padding: 0.16rem 0.5rem;
+  white-space: nowrap;
+  background: none;
+  border: none;
+  cursor: pointer;
+  border-radius: 5px;
+  transition: color 0.14s ease;
+}
+.keys-more:hover { color: var(--accent); text-decoration: underline; }
+.keys-more:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+
 /* Footer */
 footer {
   position: relative;
