@@ -7,7 +7,7 @@ One repo, **two independent Cloudflare Pages projects**:
 
 | Pages project | Serves | Build output dir | Domain |
 |---|---|---|---|
-| `highcode-frontend` | Marketing landing + `userstories/` bundle | repo root | `highcode.nl` |
+| `highcode-frontend` | Marketing landing + a `userstories/` redirect stub | repo root | `highcode.nl` |
 | `highcode-stories` | The Stories app | `highcode-stories/` | `stories.highcode.nl` |
 
 ## Stack
@@ -72,8 +72,9 @@ Single environment — no Dev/Test promotion street.
 - [CLAUDE.md](CLAUDE.md) — full context: auth model, quirks, architecture notes
 - [highcode-stories/README.md](highcode-stories/README.md) — routes, Cloudflare
   one-time setup, local dev detail
-- [userstories/README.md](userstories/README.md) — the root-level bundle. Note its
-  Pages Functions were never committed; `functions/userstories/api/` is empty.
+- [userstories/README.md](userstories/README.md) — **stale.** Describes a drop-in
+  bundle that has since moved to its own Pages project. `userstories/index.html` is
+  now just a redirect stub pointing at `stories.highcode.nl`.
 
 ## Links
 

@@ -9,7 +9,7 @@ The HighCode web presence, plus the **Stories** app that sits behind it. One rep
 
 | Pages project | Serves | Build output dir | Domain |
 |---|---|---|---|
-| `highcode-frontend` | Marketing landing + the `userstories/` drop-in bundle | repo root | `highcode.nl` |
+| `highcode-frontend` | Marketing landing + a `userstories/` redirect stub | repo root | `highcode.nl` |
 | `highcode-stories` | The Stories app — upload, history, account, admin | `highcode-stories/` | `stories.highcode.nl` |
 
 Stories lets a signed-in user upload a requirements document (PDF / Markdown / DOCX),
@@ -115,11 +115,17 @@ are passed as `--binding` flags above.
 - **DOCX is converted in the browser** via mammoth.js before upload, then handled as
   markdown server-side. PDF and Markdown go up raw. 10 MB cap, enforced client-side
   only — the Function does not re-check it.
-- **`functions/userstories/api/` at the repo root is empty.**
-  [userstories/README.md](userstories/README.md) documents `ingest.js` and
-  `history.js` as living there, but neither was ever committed — only the empty
-  directories exist. So `highcode.nl/userstories` has a UI and no working API. Either
-  finish it or delete the bundle; right now it's a trap for the next reader.
+- **`userstories/` is a redirect stub, not a live app.** `userstories/index.html` is a
+  33-line page that forwards to `https://stories.highcode.nl/` via meta-refresh,
+  canonical link and `location.replace`. Stories was migrated out of
+  `highcode.nl/userstories` into its own Pages project; the stub preserves the old
+  URL. Nothing is broken.
+
+  Its `functions/userstories/api/` directories are empty and `app.js` / `styles.css`
+  are gone — correctly, since the code moved. **But
+  [userstories/README.md](userstories/README.md) was never updated** and still
+  describes the old drop-in bundle as if it were live, listing files that no longer
+  exist. That doc is the only stale thing here; read the stub, not the README.
 - **Two Pages projects, one repo** — a push to `main` triggers both. A change to the
   repo root does not affect Stories and vice versa, but the builds are not isolated.
 
