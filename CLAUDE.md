@@ -1,0 +1,143 @@
+# highcode-frontend
+
+> Per-app Claude Code context.
+
+## Purpose
+
+The HighCode web presence, plus the **Stories** app that sits behind it. One repo,
+**two independent Cloudflare Pages projects**:
+
+| Pages project | Serves | Build output dir | Domain |
+|---|---|---|---|
+| `highcode-frontend` | Marketing landing + the `userstories/` drop-in bundle | repo root | `highcode.nl` |
+| `highcode-stories` | The Stories app — upload, history, account, admin | `highcode-stories/` | `stories.highcode.nl` |
+
+Stories lets a signed-in user upload a requirements document (PDF / Markdown / DOCX),
+which is proxied to an n8n workflow that turns it into Jira issues under that user's
+own Jira project key. History, per-user key management and an admin user table sit
+around it.
+
+## Stack
+
+| Layer | Choice | Why |
+|---|---|---|
+| Framework | **None** — static HTML + vanilla JS, no build step | Predates this workspace; small surface, no framework earns its keep |
+| UI | Hand-written CSS (`highcode-stories/app/styles.css`, "softlight" theme) | — |
+| Auth | **Cloudflare Access** (Zero Trust, email OTP) at the edge + a D1 user/role table | No passwords stored; identity is Cloudflare's problem |
+| Backend | Cloudflare Pages Functions (`highcode-stories/functions/`) | Same-origin proxy so the n8n shared secret never reaches the browser |
+| DB | Cloudflare **D1** — `stories-users`, schema in `highcode-stories-db/` | Only needs an email → {name, jira_key, role} mapping |
+| AI | None in-app — the LLM work happens in n8n | — |
+| Deploy | Cloudflare Pages, **single environment** (no DTAP) | Pre-existing app; workspace rule is DTAP for new apps only |
+
+No `package.json` anywhere in this repo — there is nothing to install and nothing to
+build. Everything is served as-is.
+
+## Owning org
+
+**Mixed — confirm before doing anything org-scoped.**
+
+- GitHub remote is **personal**: `RoshanRagunath/highcode-frontend`
+- The Access policy admits **`@fizor.com`** emails, and the audience is Fizor's
+
+So the code sits in a personal account while the users are Fizor's. Don't assume
+either way when creating Cloudflare resources, adding collaborators, or moving the
+remote — ask.
+
+## Auth model
+
+Two independent layers; both must pass.
+
+1. **Cloudflare Access** gates `/app*`, `/history*`, `/admin*`, `/account*` and
+   `/api*` at the edge. Email one-time PIN; policy restricts the allowed domain.
+2. **`functions/_middleware.js`** re-verifies the `Cf-Access-Jwt-Assertion` JWT
+   against the team's public keys (helpers in `functions/_lib/access.js`), then looks
+   the email up in D1 and injects the user's `jira_key` **server-side** into the n8n
+   proxy calls.
+
+A client can never choose its own project key — that's the whole point of the proxy.
+A user who passes Access but isn't in the D1 table can sign in but sees "no project
+assigned" until an admin adds them at `/admin`.
+
+## Run locally
+
+`serve.mjs`-style static serving is not enough — Functions and the D1 binding need
+wrangler. From `highcode-stories/`:
+
+```
+# first time only — seed the local D1
+npx wrangler d1 execute stories-users --local --file=../highcode-stories-db/0001_init.sql
+npx wrangler d1 execute stories-users --local --file=../highcode-stories-db/0002_seed_admin.sql
+
+npx wrangler pages dev --port 8788 \
+  --d1 DB=00000000-0000-0000-0000-000000000001 \
+  --binding STORIES_SHARED_SECRET=devsecret \
+  --binding DEV_BYPASS_EMAIL=roshan.ragunath@fizor.com
+```
+
+`DEV_BYPASS_EMAIL` skips Access JWT verification for localhost and signs you in as
+that address — change it to test other roles or an unmapped user.
+
+The root Pages project is plain static files; `npx wrangler pages dev .` from the
+repo root is enough for that one.
+
+## Env vars
+
+There is **no `.env.example`** and there should not be one — production values live in
+the Cloudflare Pages dashboard (Settings → Variables and Secrets), and local values
+are passed as `--binding` flags above.
+
+| Var | Where | Purpose |
+|---|---|---|
+| `STORIES_SHARED_SECRET` | Pages secret | `x-stories-secret` header on the n8n webhooks |
+| `N8N_BASE_URL` | Pages plaintext, optional | Defaults to `https://n8n.roshanragunath.com/webhook` |
+| `ACCESS_TEAM_DOMAIN` | Pages plaintext | e.g. `highcode.cloudflareaccess.com` |
+| `ACCESS_AUD` | Pages plaintext | The Access application's AUD tag |
+| `DEV_BYPASS_EMAIL` | **local only** | Never set this in the dashboard — it disables auth |
+
+## Deploy
+
+- **Production:** `https://stories.highcode.nl` (Stories) · `https://highcode.nl` (root)
+- **Method:** Cloudflare Pages, deployed on push to `main`
+- **Single environment.** No Development/Test street, no `dtap.json`, no
+  `/api/health`. Per the workspace rule, DTAP applies to new apps only — do not
+  retrofit it here without deciding that deliberately.
+
+## Constraints / quirks
+
+- **`highcode-stories/wrangler.toml` is git-ignored and must stay that way.** It
+  exists only so `wrangler pages dev` and `wrangler d1 execute --local` work on this
+  machine; production bindings come from the dashboard. If it ever reaches Pages CI
+  it will fight the dashboard config.
+- **`DEV_BYPASS_EMAIL` in production disables authentication entirely.** Local only.
+- **The n8n workflows are a hard dependency** — ingest `FHYAkLWKjVIxEIfC`, history
+  `j7EWFU8yErBdG63S`, DataTable `stories_upload_history`. Changing the request
+  contract here means changing them too. See the `n8n-agent-builder/` workspace.
+- **DOCX is converted in the browser** via mammoth.js before upload, then handled as
+  markdown server-side. PDF and Markdown go up raw. 10 MB cap, enforced client-side
+  only — the Function does not re-check it.
+- **`functions/userstories/api/` at the repo root is empty.**
+  [userstories/README.md](userstories/README.md) documents `ingest.js` and
+  `history.js` as living there, but neither was ever committed — only the empty
+  directories exist. So `highcode.nl/userstories` has a UI and no working API. Either
+  finish it or delete the bundle; right now it's a trap for the next reader.
+- **Two Pages projects, one repo** — a push to `main` triggers both. A change to the
+  repo root does not affect Stories and vice versa, but the builds are not isolated.
+
+## Architecture notes
+
+- The Functions layer exists purely as a **credential firewall**: the browser talks
+  only to same-origin `/api/*`, and the Function attaches `x-stories-secret`,
+  `x-project-key` and `x-user-email` before forwarding to n8n. Never add a path that
+  lets the client supply `x-project-key` itself.
+- `user-nav.js` is the shared signed-in nav strip and fetches `/api/me` on every
+  page. `styles.css` under `app/` is shared across app/history/account/admin.
+- The D1 schema is deliberately tiny — email, name, jira_key, role. It is a mapping
+  table, not a user store; Access owns identity.
+
+## Workflow
+
+- Branch from `main`; Pages builds previews per branch.
+- No lint or build step to run — verify by booting `wrangler pages dev` and clicking
+  through `/app`, `/history`, `/account`, `/admin`.
+- Never commit `highcode-stories/wrangler.toml`.
+- For new features, follow the quality bar in the workspace `CLAUDE.md` two levels up.
