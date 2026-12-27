@@ -7,7 +7,7 @@ One repo, **two independent Cloudflare Pages projects**:
 
 | Pages project | Serves | Build output dir | Domain |
 |---|---|---|---|
-| `highcode-frontend` | Marketing landing + a `userstories/` redirect stub | repo root | `highcode.nl` |
+| `highcode-frontend` | Marketing landing + a `userstories/` redirect stub | `site/` | `highcode.nl` |
 | `highcode-stories` | The Stories app | `highcode-stories/` | `stories.highcode.nl` |
 
 ## Stack
@@ -38,7 +38,7 @@ npx wrangler pages dev --port 8788 \
 Open http://localhost:8788. `DEV_BYPASS_EMAIL` signs you in as that address without
 Access — **local only, never set it in the dashboard.**
 
-For the marketing root, `npx wrangler pages dev .` from the repo root is enough.
+For the marketing root, `npx wrangler pages dev site` from the repo root is enough.
 
 A local `highcode-stories/wrangler.toml` supplies the D1 binding for dev. It is
 git-ignored on purpose and must never be committed.
@@ -73,7 +73,7 @@ Single environment — no Dev/Test promotion street.
 - [highcode-stories/README.md](highcode-stories/README.md) — routes, Cloudflare
   one-time setup, local dev detail
 - [userstories/README.md](userstories/README.md) — **stale.** Describes a drop-in
-  bundle that has since moved to its own Pages project. `userstories/index.html` is
+  bundle that has since moved to its own Pages project. `site/userstories/index.html` is
   now just a redirect stub pointing at `stories.highcode.nl`.
 
 ## Links

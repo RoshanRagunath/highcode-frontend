@@ -9,7 +9,7 @@ The HighCode web presence, plus the **Stories** app that sits behind it. One rep
 
 | Pages project | Serves | Build output dir | Domain |
 |---|---|---|---|
-| `highcode-frontend` | Marketing landing + a `userstories/` redirect stub | repo root | `highcode.nl` |
+| `highcode-frontend` | Marketing landing + a `userstories/` redirect stub | `site/` | `highcode.nl` |
 | `highcode-stories` | The Stories app — upload, history, account, admin | `highcode-stories/` | `stories.highcode.nl` |
 
 Stories lets a signed-in user upload a requirements document (PDF / Markdown / DOCX),
@@ -19,10 +19,14 @@ around it.
 
 ## The root site is generated
 
-Since 2026-12-27 the root `index.html`, `en/index.html`, `assets/` and `_headers`
+Only the folder `site/` is served on highcode.nl (since 2026-12-27). Before that the whole repo was
+public, including this file. Keep notes, SQL and source out of `site/`. The Functions stay in
+`functions/` at the repo root: Pages reads them from there and does not serve them as files.
+
+In `site/`, `index.html`, `en/index.html`, `assets/` and `_headers`
 are the new highcode.nl: Dutch at `/`, English at `/en/`. Don't edit them by hand. Their source is
 the final design in the `web-development` project, folder `highcode-2026`. To update them, run
-`node make-live.cjs <path to this repo>` from inside that folder. The design rules are in
+`node make-live.cjs <path to this repo>/site` from inside that folder. The design rules are in
 `DESIGN.md` there. Owner of the site: personal (Roshan, 2026-12-27).
 
 ### Contact form
@@ -43,7 +47,7 @@ set, the form answers "sending failed" and points to hello@highcode.nl:
 | `CONTACT_FROM` | plaintext, optional | Sender, defaults to `website@highcode.nl` |
 
 Spam protection is a hidden field and a same-origin check. There is no Turnstile and no rate limit.
-Test locally with `npx wrangler@4.153.0 pages dev . --port 8790` from the repo root. A real send has
+Test locally with `npx wrangler@4.153.0 pages dev site --port 8790` from the repo root. A real send has
 not been tested yet (2026-12-27): only against a stubbed API.
 
 ## Stack
@@ -106,7 +110,7 @@ npx wrangler pages dev --port 8788 \
 `DEV_BYPASS_EMAIL` skips Access JWT verification for localhost and signs you in as
 that address — change it to test other roles or an unmapped user.
 
-The root Pages project is plain static files; `npx wrangler pages dev .` from the
+The root Pages project is plain static files; `npx wrangler pages dev site` from the
 repo root is enough for that one.
 
 ## Env vars
@@ -144,7 +148,7 @@ are passed as `--binding` flags above.
 - **DOCX is converted in the browser** via mammoth.js before upload, then handled as
   markdown server-side. PDF and Markdown go up raw. 10 MB cap, enforced client-side
   only — the Function does not re-check it.
-- **`userstories/` is a redirect stub, not a live app.** `userstories/index.html` is a
+- **`userstories/` is a redirect stub, not a live app.** `site/userstories/index.html` is a
   33-line page that forwards to `https://stories.highcode.nl/` via meta-refresh,
   canonical link and `location.replace`. Stories was migrated out of
   `highcode.nl/userstories` into its own Pages project; the stub preserves the old
