@@ -19,7 +19,7 @@ around it.
 
 ## The root site is generated
 
-Since 2026-12-27 (branch `new-site`) the root `index.html`, `en/index.html`, `assets/` and `_headers`
+Since 2026-12-27 the root `index.html`, `en/index.html`, `assets/` and `_headers`
 are the new highcode.nl: Dutch at `/`, English at `/en/`. Don't edit them by hand. Their source is
 the final design in the `web-development` project, folder `highcode-2026`. To update them, run
 `node make-live.cjs <path to this repo>` from inside that folder. The design rules are in
