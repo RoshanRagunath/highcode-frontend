@@ -17,6 +17,35 @@ which is proxied to an n8n workflow that turns it into Jira issues under that us
 own Jira project key. History, per-user key management and an admin user table sit
 around it.
 
+## The root site is generated
+
+Since 2026-12-27 (branch `new-site`) the root `index.html`, `en/index.html`, `assets/` and `_headers`
+are the new highcode.nl: Dutch at `/`, English at `/en/`. Don't edit them by hand. Their source is
+the final design in the `web-development` project, folder `highcode-2026`. To update them, run
+`node make-live.cjs <path to this repo>` from inside that folder. The design rules are in
+`DESIGN.md` there. Owner of the site: personal (Roshan, 2026-12-27).
+
+### Contact form
+
+The form in the contact block posts to `/api/contact`, which is `functions/api/contact.js` (written
+by hand, not generated). Pages Functions have no `send_email` binding, so it calls the Cloudflare
+Email Sending REST API. Email Sending is enabled on highcode.nl (checked 2026-12-27). The form markup,
+style and script are in `make-live.cjs`. The texts the server sends back are in `contact.js`.
+
+It needs these on the Pages project `highcode-frontend` (not on `highcode-stories`). Until they are
+set, the form answers "sending failed" and points to hello@highcode.nl:
+
+| Var | Kind | Purpose |
+|---|---|---|
+| `CF_ACCOUNT_ID` | plaintext | The Cloudflare account id |
+| `EMAIL_API_TOKEN` | secret | API token with the permission "Email Sending Write" |
+| `CONTACT_TO` | plaintext | The inbox that receives the messages |
+| `CONTACT_FROM` | plaintext, optional | Sender, defaults to `website@highcode.nl` |
+
+Spam protection is a hidden field and a same-origin check. There is no Turnstile and no rate limit.
+Test locally with `npx wrangler@4.153.0 pages dev . --port 8790` from the repo root. A real send has
+not been tested yet (2026-12-27): only against a stubbed API.
+
 ## Stack
 
 | Layer | Choice | Why |
