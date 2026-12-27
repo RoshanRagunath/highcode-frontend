@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "include": [
+    "/api/*",
+    "/CLAUDE.md",
+    "/README.md",
+    "/.gitignore",
+    "/upload.html",
+    "/upload",
+    "/highcode-stories/*",
+    "/highcode-stories-db/*",
+    "/userstories/README.md",
+    "/userstories/sample-stories.md"
+  ],
+  "exclude": []
+}
